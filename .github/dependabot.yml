@@ -16,3 +16,9 @@ updates:
     schedule:
       interval: "monthly"
       time: "08:00"
+
+  - package-ecosystem: "nix"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "08:00"
