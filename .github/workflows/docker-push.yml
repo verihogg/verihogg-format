@@ -31,7 +31,7 @@ jobs:
 
     steps:
       - name: Download Docker image artifact from Docker Build workflow
-        uses: dawidd6/action-download-artifact@v18
+        uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           run_id: ${{ github.event.workflow_run.id }}
