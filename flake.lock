@@ -77,11 +77,11 @@
     "scr1": {
       "flake": false,
       "locked": {
-        "lastModified": 1731680568,
-        "narHash": "sha256-PYsgde14ibHKVRQqSf5W/tCN8pEzkUse6en4cMruc+Q=",
+        "lastModified": 1795681696,
+        "narHash": "sha256-7UgNu6Bx5AfLpv8zlp1l4GPdZCMAE2/Vk2mE/4esmko=",
         "owner": "syntacore",
         "repo": "scr1",
-        "rev": "ebb5e3551a9d93c0ee95f0b767dd878b8927e702",
+        "rev": "6a4ed70df7f45f639d9b066e44d13eff760357eb",
         "type": "github"
       },
       "original": {
