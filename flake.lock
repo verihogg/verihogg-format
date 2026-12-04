@@ -70,24 +70,7 @@
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
-        "scr1": "scr1",
         "systems": "systems"
-      }
-    },
-    "scr1": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795681696,
-        "narHash": "sha256-7UgNu6Bx5AfLpv8zlp1l4GPdZCMAE2/Vk2mE/4esmko=",
-        "owner": "syntacore",
-        "repo": "scr1",
-        "rev": "6a4ed70df7f45f639d9b066e44d13eff760357eb",
-        "type": "github"
-      },
-      "original": {
-        "owner": "syntacore",
-        "repo": "scr1",
-        "type": "github"
       }
     },
     "systems": {

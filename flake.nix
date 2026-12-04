@@ -7,10 +7,6 @@
       url = "github:NixOS/flake-compat";
       flake = false;
     };
-    scr1 = {
-      url = "github:syntacore/scr1";
-      flake = false;
-    };
   };
 
   outputs =
@@ -19,7 +15,6 @@
       nixpkgs,
       flake-parts,
       systems,
-      scr1,
       ...
     }:
     flake-parts.lib.mkFlake { inputs = inputs // { }; } {
@@ -27,7 +22,15 @@
       perSystem =
         { self', pkgs, ... }:
         let
-          inherit (pkgs) lib;
+          sv-sources = import ./_sources/generated.nix {
+            inherit (pkgs)
+              fetchgit
+              fetchurl
+              fetchFromGitHub
+              dockerTools
+              ;
+          };
+          scr1 = sv-sources.scr1.src;
         in
         {
           packages.default = self'.packages.verihogg-format;
