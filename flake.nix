@@ -31,41 +31,9 @@
         in
         {
           packages.default = self'.packages.verihogg-format;
-          packages.verihogg-format = pkgs.stdenv.mkDerivation {
-            pname = "verihogg-format";
-            version = "0.1.0";
-            src = ./.;
-            doCheck = true;
+          packages.verihogg-format = pkgs.callPackage ./nix/default.nix { inherit scr1; };
 
-            meta = {
-              description = "SystemVerilog formatter powered by Slang";
-              license = lib.licenses.mit;
-              platforms = lib.platforms.linux;
-            };
-
-            nativeBuildInputs = with pkgs; [
-              gtest
-              cmake
-              ninja
-              pkg-config
-              microsoft-gsl
-            ];
-
-            buildInputs =
-              with pkgs;
-              [
-                sv-lang
-                microsoft-gsl
-                cli11
-                yaml-cpp
-                valijson
-              ]
-              ++ sv-lang.buildInputs;
-
-            preConfigure = ''
-              export SCR1_ROOT=${scr1}
-            '';
-          };
+          packages.static = pkgs.pkgsStatic.callPackage ./nix/default.nix { inherit scr1; };
 
           devShells.default = pkgs.mkShell {
             buildInputs =
