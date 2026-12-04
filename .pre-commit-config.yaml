@@ -3,6 +3,10 @@ repos:
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
+        exclude: ^_sources/
       - id: trailing-whitespace
+        exclude: ^_sources/
       - id: check-yaml
+        exclude: ^_sources/
       - id: check-json
+        exclude: ^_sources/

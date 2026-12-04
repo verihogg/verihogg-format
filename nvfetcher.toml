@@ -1,0 +1,29 @@
+# Test input
+[scr1]
+src.git = "https://github.com/syntacore/scr1"
+fetch.github = "syntacore/scr1"
+
+# Duplicated from nixpkgs for fetchers in CMake to support build without nix
+[gtest]
+src.cmd = "nix eval --raw .#packages.x86_64-linux.default --apply 'pkg: \"v\" + (builtins.elemAt (builtins.filter (pkg: pkg.pname == \"gtest\") pkg.nativeBuildInputs) 0).version'"
+fetch.github = "google/googletest"
+
+[slang]
+src.cmd = "nix eval --raw .#packages.x86_64-linux.default --apply 'pkg: \"v\" + (builtins.elemAt (builtins.filter (pkg: pkg.pname == \"sv-lang\") pkg.buildInputs) 0).version'"
+fetch.github = "MikePopoloski/slang"
+
+[gsl]
+src.cmd = "nix eval --raw .#packages.x86_64-linux.default --apply 'pkg: \"v\" + (builtins.elemAt (builtins.filter (pkg: pkg.pname == \"microsoft-gsl\") pkg.buildInputs) 0).version'"
+fetch.github = "Microsoft/GSL"
+
+[cli11]
+src.cmd = "nix eval --raw .#packages.x86_64-linux.default --apply 'pkg: \"v\" + (builtins.elemAt (builtins.filter (pkg: pkg.pname == \"cli11\") pkg.buildInputs) 0).version'"
+fetch.github = "CLIUtils/CLI11"
+
+[yaml-cpp]
+src.cmd = "nix eval --raw .#packages.x86_64-linux.default --apply 'pkg: \"yaml-cpp-\" + (builtins.elemAt (builtins.filter (pkg: pkg.pname == \"yaml-cpp\") pkg.buildInputs) 0).version'"
+fetch.github = "jbeder/yaml-cpp"
+
+[valijson]
+src.cmd = "nix eval --raw .#packages.x86_64-linux.default --apply 'pkg: \"v\" + (builtins.elemAt (builtins.filter (pkg: pkg.pname == \"valijson\") pkg.buildInputs) 0).version'"
+fetch.github = "tristanpenman/valijson"
