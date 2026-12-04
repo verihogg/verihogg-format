@@ -7,14 +7,6 @@
       url = "github:NixOS/flake-compat";
       flake = false;
     };
-    scr1 = {
-      url = "github:syntacore/scr1";
-      flake = false;
-    };
-    picosha2 = {
-      url = "github:okdshin/PicoSHA2";
-      flake = false;
-    };
   };
 
   outputs =
@@ -23,8 +15,6 @@
       nixpkgs,
       flake-parts,
       systems,
-      scr1,
-      picosha2,
       ...
     }:
     flake-parts.lib.mkFlake { inputs = inputs // { }; } {
@@ -32,10 +22,22 @@
       perSystem =
         { self', pkgs, ... }:
         let
-          picosha2Headers = pkgs.runCommand "picosha2-headers" { } ''
-            install -Dm444 ${picosha2}/picosha2.h $out/include/picosha2.h
-            install -Dm444 ${picosha2}/LICENSE $out/share/licenses/picosha2/LICENSE
-          '';
+          inherit (pkgs) lib;
+          nv-sources = import ./_sources/generated.nix {
+            inherit (pkgs)
+              fetchgit
+              fetchurl
+              fetchFromGitHub
+              dockerTools
+              ;
+          };
+          scr1 = nv-sources.scr1.src;
+          pkgs' = lib.makeScope pkgs.newScope (
+            self: with self; {
+              picosha2 = callPackage ./nix/picosha2.nix { inherit (nv-sources.picosha2) src; };
+              inherit scr1;
+            }
+          );
           # A clean Git flake is identified by its revision. dirtyRev only
           # marks HEAD as dirty, so local edits also need a content fingerprint.
           # narHash covers the source snapshot Nix actually builds (untracked
@@ -43,14 +45,14 @@
           # revision nor narHash; their immutable store path identifies contents.
           sourceHash = self.narHash or (builtins.hashString "sha256" (toString self.outPath));
           sourceId = self.rev or "${self.dirtyRev or "source"}-${sourceHash}";
-          extraArgs = { inherit scr1 sourceId picosha2Headers; };
+          extraArgs = { inherit sourceId; };
         in
         {
           packages.default = self'.packages.verihogg-format;
-          packages.verihogg-format = pkgs.callPackage ./nix/default.nix extraArgs;
+          packages.verihogg-format = pkgs'.callPackage ./nix/default.nix extraArgs;
 
-          packages.cross-x86_64-windows-mingw = pkgs.callPackage ./nix/cross-mingw-x86_64.nix extraArgs;
-          packages.static = pkgs.pkgsStatic.callPackage ./nix/default.nix extraArgs;
+          packages.cross-x86_64-windows-mingw = pkgs'.callPackage ./nix/cross-mingw-x86_64.nix extraArgs;
+          packages.static = pkgs'.pkgsStatic.callPackage ./nix/default.nix extraArgs;
 
           devShells.default = pkgs.mkShell {
             buildInputs =

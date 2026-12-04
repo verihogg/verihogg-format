@@ -11,8 +11,9 @@
   yaml-cpp,
   valijson,
   scr1 ? null,
+  picosha2,
+
   sourceId,
-  picosha2Headers,
 }:
 stdenv.mkDerivation {
   pname = "verihogg-format";
@@ -43,7 +44,7 @@ stdenv.mkDerivation {
     cli11
     yaml-cpp
     valijson
-    picosha2Headers
+    picosha2
   ]
   ++ sv-lang.buildInputs;
 
