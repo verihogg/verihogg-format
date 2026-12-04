@@ -32,7 +32,6 @@
       perSystem =
         { self', pkgs, ... }:
         let
-          inherit (pkgs) lib;
           picosha2Headers = pkgs.runCommand "picosha2-headers" { } ''
             install -Dm444 ${picosha2}/picosha2.h $out/include/picosha2.h
             install -Dm444 ${picosha2}/LICENSE $out/share/licenses/picosha2/LICENSE
@@ -42,50 +41,16 @@
           # narHash covers the source snapshot Nix actually builds (untracked
           # Git files are excluded). Legacy flake-compat archives have neither
           # revision nor narHash; their immutable store path identifies contents.
-          sourceHash = self.narHash or (
-            builtins.hashString "sha256" (toString self.outPath)
-          );
+          sourceHash = self.narHash or (builtins.hashString "sha256" (toString self.outPath));
           sourceId = self.rev or "${self.dirtyRev or "source"}-${sourceHash}";
+          callVerihoggFormat =
+            callPackage: callPackage ./nix/default.nix { inherit scr1 sourceId picosha2Headers; };
         in
         {
           packages.default = self'.packages.verihogg-format;
-          packages.verihogg-format = pkgs.stdenv.mkDerivation {
-            pname = "verihogg-format";
-            version = "0.1.0";
-            src = ./.;
-            doCheck = true;
-            cmakeFlags = [ "-DVHG_BUILD_ID=${sourceId}" ];
+          packages.verihogg-format = callVerihoggFormat pkgs.callPackage;
 
-            meta = {
-              description = "SystemVerilog formatter powered by Slang";
-              license = lib.licenses.mit;
-              platforms = lib.platforms.linux;
-            };
-
-            nativeBuildInputs = with pkgs; [
-              gtest
-              cmake
-              ninja
-              pkg-config
-              microsoft-gsl
-            ];
-
-            buildInputs =
-              with pkgs;
-              [
-                sv-lang
-                microsoft-gsl
-                cli11
-                yaml-cpp
-                valijson
-                picosha2Headers
-              ]
-              ++ sv-lang.buildInputs;
-
-            preConfigure = ''
-              export SCR1_ROOT=${scr1}
-            '';
-          };
+          packages.static = callVerihoggFormat pkgs.pkgsStatic.callPackage;
 
           devShells.default = pkgs.mkShell {
             buildInputs =
