@@ -33,6 +33,9 @@
           packages.default = self'.packages.verihogg-format;
           packages.verihogg-format = pkgs.callPackage ./nix/default.nix { inherit scr1; };
 
+          packages.cross-x86_64-windows-mingw = pkgs.callPackage ./nix/cross-mingw-x86_64.nix {
+            inherit scr1;
+          };
           packages.static = pkgs.pkgsStatic.callPackage ./nix/default.nix { inherit scr1; };
 
           devShells.default = pkgs.mkShell {
