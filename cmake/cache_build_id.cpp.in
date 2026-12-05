@@ -1,0 +1,14 @@
+#include "pipeline/cache_build_id.h"
+
+namespace format {
+
+auto formatterBuildId() -> const std::optional<std::string>& {
+  static const std::optional<std::string> identity = [] {
+    const std::string revision = "@VHG_BUILD_ID@";
+    return revision.empty() ? std::nullopt
+                            : std::optional<std::string>{revision};
+  }();
+  return identity;
+}
+
+}  // namespace format

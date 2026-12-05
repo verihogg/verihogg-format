@@ -95,6 +95,36 @@ Multiple file paths are accepted. In preview mode their formatted contents are w
 
 If an input path cannot be found, `--check` reports the error and continues checking the other matched files; the final exit code is still **1**.
 
+### Cache for repeated checks
+
+```sh
+verihogg-format --check --cache file.sv
+verihogg-format --check --cache=/path/to/cache file.sv
+verihogg-format --inplace --cache file.sv
+```
+
+Only clean files without warnings are cached. With file inputs, `--cache` also
+stores the newly formatted output after a successful in-place write or stdout
+write, speeding up subsequent checks of those bytes. Formatting still always
+runs; stdin input does not populate the cache. Each run still reads source bytes
+and resolves configuration; a matching SHA-256 key skips lexing and formatting.
+The key includes file contents, all resolved style fields, and the formatter
+build identity. File timestamps are not used to trust unchanged contents.
+
+The build identity is embedded at build time from the Git revision and tracked
+local changes. Nix supplies its source identity when building without `.git`.
+Other source archives can pass `-DVHG_BUILD_ID=<immutable-source-id>` to CMake;
+caching is disabled if no identity is available. SHA-256 uses vendored PicoSHA2
+and does not require OpenSSL. Cache failures do not fail checks: unreadable or
+corrupt records are misses, and failed writes produce warnings. Diagnostics remain in
+input file order. `--cache` does not consume the next filename; use `=` to set
+its directory.
+
+Records are stored independently and published atomically, allowing concurrent
+runs to share a cache directory. There is no automatic eviction yet; remove the
+cache directory to reclaim disk space. The cache is a local optimization and
+should only be shared with trusted writers.
+
 ### Diagnostics and issue links
 
 Normal preview and in-place runs write a status line for each processed file to stderr. When there are formatter warnings, an end-of-run summary groups them by construct and file, shows occurrence counts, and points to the first relevant line **in the formatted output**. For example:
@@ -129,6 +159,7 @@ These options affect the current formatter:
 | `--config PATH` | automatic search | Load one specific YAML configuration file. |
 | `-n, --inplace` | off | Rewrite input files. |
 | `--check` | off | Check without rewriting input files. |
+| `--cache[=<directory>]` | off | Cache successful checks and newly formatted file output. Default: `.verihogg-format-cache`. |
 | `--no-links` | off | Hide GitHub issue links in the diagnostic summary, including in `--check`. |
 | `--wrap_end_else_clauses` | off | Put a block-closing `end` and the following `else` on separate lines. |
 

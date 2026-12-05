@@ -57,4 +57,25 @@ if(NOT "${dirty_content}" STREQUAL "module m;endmodule\n" OR
    NOT "${clean_content}" STREQUAL "module m;\nendmodule\n")
   message(FATAL_ERROR "--check modified an input file")
 endif()
+# Formatting with --cache primes the same records used by subsequent checks.
+execute_process(
+  COMMAND "${FORMATTER}" --config "${test_dir}/config.yaml"
+    --inplace "--cache=${test_dir}/cache" "${dirty}"
+  RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE errors
+  TIMEOUT 10)
+if(NOT status EQUAL 0 OR NOT output STREQUAL "")
+  message(FATAL_ERROR "--inplace --cache failed: ${status}: ${errors}")
+endif()
+file(READ "${dirty}" formatted_content)
+if(NOT formatted_content STREQUAL "${clean_content}")
+  message(FATAL_ERROR "--inplace --cache did not format the file")
+endif()
+check_cli(0 FALSE "--cache=${test_dir}/cache" "${dirty}")
+if(NOT errors MATCHES "cannot identify formatter build")
+  file(GLOB records "${test_dir}/cache/*")
+  list(LENGTH records record_count)
+  if(NOT record_count EQUAL 1)
+    message(FATAL_ERROR "Expected one shared formatting/check record, got ${record_count}")
+  endif()
+endif()
 file(REMOVE_RECURSE "${test_dir}")

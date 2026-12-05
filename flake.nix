@@ -28,6 +28,10 @@
         { self', pkgs, ... }:
         let
           inherit (pkgs) lib;
+          # flake-compat exposes only the immutable store path for archives.
+          sourceId = self.rev or self.narHash or (
+            builtins.hashString "sha256" (toString self.outPath)
+          );
         in
         {
           packages.default = self'.packages.verihogg-format;
@@ -36,6 +40,7 @@
             version = "0.1.0";
             src = ./.;
             doCheck = true;
+            cmakeFlags = [ "-DVHG_BUILD_ID=${sourceId}" ];
 
             meta = {
               description = "SystemVerilog formatter powered by Slang";
