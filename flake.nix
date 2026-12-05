@@ -43,14 +43,14 @@
           # revision nor narHash; their immutable store path identifies contents.
           sourceHash = self.narHash or (builtins.hashString "sha256" (toString self.outPath));
           sourceId = self.rev or "${self.dirtyRev or "source"}-${sourceHash}";
-          callVerihoggFormat =
-            callPackage: callPackage ./nix/default.nix { inherit scr1 sourceId picosha2Headers; };
+          extraArgs = { inherit scr1 sourceId picosha2Headers; };
         in
         {
           packages.default = self'.packages.verihogg-format;
-          packages.verihogg-format = callVerihoggFormat pkgs.callPackage;
+          packages.verihogg-format = pkgs.callPackage ./nix/default.nix extraArgs;
 
-          packages.static = callVerihoggFormat pkgs.pkgsStatic.callPackage;
+          packages.cross-x86_64-windows-mingw = pkgs.callPackage ./nix/cross-mingw-x86_64.nix extraArgs;
+          packages.static = pkgs.pkgsStatic.callPackage ./nix/default.nix extraArgs;
 
           devShells.default = pkgs.mkShell {
             buildInputs =
