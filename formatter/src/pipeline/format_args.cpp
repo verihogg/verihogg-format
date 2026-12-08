@@ -81,6 +81,7 @@ Formatting options:
       --config <path>                  Load configuration from a YAML file
   -n, --inplace                        Overwrite source files instead of stdout
       --check                          Check formatting without rewriting files
+      --Werror                         Fail if files need formatting (requires --check)
       --no-links                       Omit GitHub issue links in the summary
 
 List indentation options (indent | wrap, default: indent):
@@ -94,6 +95,7 @@ With line-wrap optimization disabled, overflowing lines retain their original
 inter-token whitespace. Structural and mandatory breaks remain active, and
 break prohibitions and preformatted alignment take precedence. Search limits
 use the same fallback.
+Use --check --Werror to fail on formatting differences (for CI).
 
 The style options below are reserved and do not affect formatting yet.
 
@@ -187,8 +189,11 @@ FormatArgsBinder::FormatArgsBinder() {
   auto* inplace = app_.add_flag(
       "-n,--inplace", inplace_,
       "Overwrite the source files instead of outputting to stdout");
-  app_.add_flag("--check", check_, "Check formatting without rewriting files")
-      ->excludes(inplace);
+  auto* check = app_.add_flag("--check", check_,
+                              "Check formatting without rewriting files")
+                    ->excludes(inplace);
+  app_.add_flag("--Werror", werror_, "Fail if files need formatting")
+      ->needs(check);
 
   app_.add_option("--config", config_path_,
                   "Load configuration from a YAML file");
@@ -537,6 +542,7 @@ auto FormatArgsBinder::buildRunConfig() const -> RunConfig {
     run.check = *check_;
   }
   run.no_links = no_links_;
+  run.werror = werror_;
   return run;
 }
 

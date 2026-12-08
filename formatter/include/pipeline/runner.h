@@ -16,8 +16,9 @@ struct Streams {
 // style for files[i]. With run.check, reports differences without writing
 // files, printing per-file status and — when there are diagnostics — the same
 // end-of-run summary (minus per-file status lines). In regular mode, prints
-// per-file status and an end-of-run summary to streams.err. Returns failed
-// check count in check mode, otherwise warning count.
+// per-file status and an end-of-run summary to streams.err. In check mode,
+// returns the count of unreadable files plus dirty files when run.werror is
+// set. Otherwise returns the warning count.
 auto runFormatter(gsl::span<const std::filesystem::path> files,
                   gsl::span<const FormatStyle> styles, const RunConfig& run,
                   Streams streams) -> int;

@@ -216,6 +216,7 @@ enum class ListCommaPlacement : uint8_t {
 struct RunConfig {
   bool inplace = false;
   bool check = false;
+  bool werror = false;
   bool no_links = false;
   std::string stdin_name = "<stdin>";
   std::vector<std::string> input_files{};

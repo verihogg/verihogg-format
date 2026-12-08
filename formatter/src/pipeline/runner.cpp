@@ -132,7 +132,9 @@ auto runFormatter(gsl::span<const std::filesystem::path> files,
           break;
         case CheckStatus::kDirty:
           *streams.err << "Needs formatting: " << files[i].string() << "\n";
-          ++failed;
+          if (run.werror) {
+            ++failed;
+          }
           break;
         case CheckStatus::kUnreadable:
           *streams.err << "Error: cannot read " << files[i].string() << "\n";

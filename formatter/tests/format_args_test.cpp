@@ -120,18 +120,37 @@ TEST_F(FormatArgsTest, CustomOverColumnLimitPenalty) {
 }
 
 // ---------------------------------------------------------------------------
-// --inplace and --check flags
+// --inplace, --check and --Werror flags
 // ---------------------------------------------------------------------------
 
 TEST_F(FormatArgsTest, CheckFlagSetsRunConfig) {
   const auto [style, run] = buildStyle({"--check"});
   EXPECT_TRUE(run.check);
+  EXPECT_FALSE(run.werror);
   EXPECT_FALSE(run.inplace);
 }
 
 TEST_F(FormatArgsTest, CheckIsDisabledByDefault) {
   const auto [style, run] = buildStyle();
   EXPECT_FALSE(run.check);
+  EXPECT_FALSE(run.werror);
+}
+
+TEST_F(FormatArgsTest, WerrorEnablesStrictCheck) {
+  const auto [style, run] = buildStyle({"--check", "--Werror"});
+  EXPECT_TRUE(run.check);
+  EXPECT_TRUE(run.werror);
+}
+
+TEST_F(FormatArgsTest, WerrorCanPrecedeCheck) {
+  const auto [style, run] = buildStyle({"--Werror", "--check"});
+  EXPECT_TRUE(run.check);
+  EXPECT_TRUE(run.werror);
+}
+
+TEST_F(FormatArgsTest, WerrorRequiresCheck) {
+  EXPECT_FALSE(parse({"--Werror"}));
+  EXPECT_FALSE(parse({"--inplace", "--Werror"}));
 }
 
 TEST_F(FormatArgsTest, CheckAndInplaceAreMutuallyExclusive) {

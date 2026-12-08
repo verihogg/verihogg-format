@@ -57,9 +57,11 @@ class RunnerCheckTest : public ::testing::Test {
   }
 
   auto check(const std::vector<fs::path>& files,
-             const std::vector<format::FormatStyle>& styles) -> int {
+             const std::vector<format::FormatStyle>& styles,
+             bool werror = false) -> int {
     format::RunConfig run;
     run.check = true;
+    run.werror = werror;
     return format::runFormatter(files, styles, run,
                                 {.out = &out_, .err = &err_});
   }
@@ -82,7 +84,7 @@ TEST_F(RunnerCheckTest, ReportsDirtyAndMissingFilesInInputOrderWithoutWriting) {
   const auto old_time = fs::last_write_time(path) - std::chrono::hours(1);
   fs::last_write_time(path, old_time);
 
-  EXPECT_EQ(check({clean, path, missing}, {{}, {}, {}}), 2);
+  EXPECT_EQ(check({clean, path, missing}, {{}, {}, {}}), 1);
   EXPECT_TRUE(out().empty());
   EXPECT_EQ(err(), "Needs formatting: " + path.string() +
                        "\nError: cannot read " + missing.string() + "\n");
@@ -95,10 +97,40 @@ TEST_F(RunnerCheckTest, ReportsDirtyAndMissingFilesInInputOrderWithoutWriting) {
 
 TEST_F(RunnerCheckTest, ReadErrorDoesNotAbortOtherChecks) {
   const auto dirty = makeFile("dirty.sv", "module m; assign   a=b; endmodule");
-  EXPECT_EQ(check({dir(), dirty}, {{}, {}}), 2);
+  EXPECT_EQ(check({dir(), dirty}, {{}, {}}), 1);
   EXPECT_TRUE(out().empty());
   EXPECT_EQ(err(), "Error: cannot read " + dir().string() +
                        "\nNeeds formatting: " + dirty.string() + "\n");
+}
+
+TEST_F(RunnerCheckTest, DirtyFileDoesNotFailByDefault) {
+  const auto dirty = makeFile("dirty.sv", "module m;endmodule\n");
+  EXPECT_EQ(check({dirty}, {{}}), 0);
+  EXPECT_TRUE(out().empty());
+  EXPECT_EQ(err(), "Needs formatting: " + dirty.string() + "\n");
+}
+
+TEST_F(RunnerCheckTest, WerrorFailsForDirtyFiles) {
+  const auto dirty = makeFile("dirty.sv", "module m;endmodule\n");
+  EXPECT_EQ(check({dirty}, {{}}, true), 1);
+  EXPECT_TRUE(out().empty());
+  EXPECT_EQ(err(), "Needs formatting: " + dirty.string() + "\n");
+}
+
+TEST_F(RunnerCheckTest, WerrorSucceedsForCleanFiles) {
+  const auto clean = makeFile("clean.sv", formatted("module m;endmodule\n"));
+  EXPECT_EQ(check({clean}, {{}}, true), 0);
+  EXPECT_TRUE(out().empty());
+  EXPECT_TRUE(err().empty());
+}
+
+TEST_F(RunnerCheckTest, WerrorCountsBothDirtyAndUnreadableFiles) {
+  const auto dirty = makeFile("dirty.sv", "module m;endmodule\n");
+  const auto missing = dir() / "missing.sv";
+  EXPECT_EQ(check({dirty, missing}, {{}, {}}, true), 2);
+  EXPECT_TRUE(out().empty());
+  EXPECT_EQ(err(), "Needs formatting: " + dirty.string() +
+                       "\nError: cannot read " + missing.string() + "\n");
 }
 
 TEST_F(RunnerCheckTest, UsesIndividualStylesForFiles) {
@@ -112,7 +144,8 @@ TEST_F(RunnerCheckTest, UsesIndividualStylesForFiles) {
   EXPECT_EQ(check({a, b}, {first, second}), 0);
   EXPECT_TRUE(out().empty());
   EXPECT_TRUE(err().empty());
-  EXPECT_EQ(check({b}, {first}), 1);
+  EXPECT_EQ(check({b}, {first}), 0);
+  EXPECT_EQ(err(), "Needs formatting: " + b.string() + "\n");
 }
 
 TEST_F(RunnerCheckTest, ReportsRecoveryWarnings) {
@@ -123,6 +156,16 @@ TEST_F(RunnerCheckTest, ReportsRecoveryWarnings) {
   EXPECT_NE(err().find("unmatched closing bracket"), std::string::npos);
   EXPECT_NE(err().find("first at " + path.filename().string() + ":"),
             std::string::npos);
+}
+
+TEST_F(RunnerCheckTest, WerrorDoesNotFailForWarningsInCleanFile) {
+  const auto path = makeFile(
+      "bad.sv",
+      formatted("module m;\n  assign y  = foo]bar;   // bad\nendmodule\n"));
+  EXPECT_EQ(check({path}, {{}}, true), 0);
+  EXPECT_TRUE(out().empty());
+  EXPECT_EQ(err().find("Needs formatting:"), std::string::npos);
+  EXPECT_NE(err().find("unmatched closing bracket"), std::string::npos);
 }
 
 TEST_F(RunnerCheckTest, ManyFilesKeepIndividualStylesAndDiagnosticOrder) {
@@ -145,7 +188,6 @@ TEST_F(RunnerCheckTest, ManyFilesKeepIndividualStylesAndDiagnosticOrder) {
     } else if (i % 3 == 0) {
       files.push_back(makeFile(name, dirty));
       expected += "Needs formatting: " + files.back().string() + "\n";
-      ++failed;
     } else {
       files.push_back(makeFile(name, formatted(dirty, style)));
     }

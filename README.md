@@ -85,13 +85,16 @@ The column limit is a layout target, not a guarantee: an unbreakable token or a 
 | --- | --- |
 | `verihogg-format rtl/alu.sv` | Print formatted source to stdout; leave the file untouched. |
 | `verihogg-format --inplace rtl/alu.sv` | Replace the file with formatted source. |
-| `verihogg-format --check rtl/alu.sv` | Compare the file with formatted output without writing it; useful in CI. |
+| `verihogg-format --check rtl/alu.sv` | Report formatting differences without writing the file. |
+| `verihogg-format --check --Werror rtl/alu.sv` | Check formatting and return a nonzero exit code for differences; useful in CI. |
 | `verihogg-format < rtl/alu.sv` | Read from stdin and print to stdout. |
 | `verihogg-format --no-links rtl/alu.sv` | Omit GitHub issue links from the diagnostic summary. |
 
-Multiple file paths are accepted. In preview mode their formatted contents are written consecutively to stdout, without file separators; use `--inplace` or `--check` when processing many files independently. `--check` requires file paths and cannot be combined with `--inplace`.
+Multiple file paths are accepted. In preview mode their formatted contents are written consecutively to stdout, without file separators; use `--inplace` or `--check` when processing many files independently. `--check` requires file paths and cannot be combined with `--inplace`. `--Werror` requires `--check`.
 
-`--check` writes nothing to stdout. It exits with **0** when all supplied files already match the formatter output, and **1** if a file needs formatting, cannot be read, or another error occurs. Normal preview and in-place runs return **0** even when they report unsupported constructs; an execution error returns **1**.
+`--check` writes nothing to stdout and exits with **0** even when files need formatting. Add `--Werror` to return **1** when any file differs from the formatter output. Files that cannot be read and execution errors return **1** with or without `--Werror`. Normal preview and in-place runs return **0** even when they report unsupported constructs; an execution error returns **1**.
+
+CI scripts that previously relied on `--check` returning **1** for formatting differences must now use `--check --Werror`.
 
 If an input path cannot be found, `--check` reports the error and continues checking the other matched files; the final exit code is still **1**.
 
@@ -110,7 +113,7 @@ If multiple reported files with warnings share a basename, the summary keeps the
 
 The summary also offers pre-filled GitHub issue links for unsupported constructs and incorrect formatting. In normal preview and in-place runs, the incorrect-formatting link is shown even when there are no warnings, because a user may still notice a formatting mistake. `--no-links` removes the links and their explanatory text while retaining status and warning information. It works in `--check` mode too. Do not include private source code in an issue without reviewing it first.
 
-`--check` prints `Needs formatting: <path>` for files that differ and errors for unreadable files. When there are formatter warnings, it also prints the grouped summary and issue links, without the per-file `processed` or `written` status lines. Without warnings, it omits the summary and links. Summary line numbers refer to the formatted output that would be produced, even though files are not rewritten. The return code depends on whether files match the formatter output and whether errors occurred, not on the number of warnings.
+`--check` prints `Needs formatting: <path>` for files that differ and errors for unreadable files. When there are formatter warnings, it also prints the grouped summary and issue links, without the per-file `processed` or `written` status lines. Without warnings, it omits the summary and links. Summary line numbers refer to the formatted output that would be produced, even though files are not rewritten. `--Werror` makes formatting differences affect the return code; warnings about unsupported constructs do not cause failure by themselves.
 
 ## Formatting options
 
@@ -129,6 +132,7 @@ These options affect the current formatter:
 | `--config PATH` | automatic search | Load one specific YAML configuration file. |
 | `-n, --inplace` | off | Rewrite input files. |
 | `--check` | off | Check without rewriting input files. |
+| `--Werror` | off | Return exit code 1 for formatting differences; requires `--check`. |
 | `--no-links` | off | Hide GitHub issue links in the diagnostic summary, including in `--check`. |
 | `--wrap_end_else_clauses` | off | Put a block-closing `end` and the following `else` on separate lines. |
 
@@ -230,7 +234,7 @@ The image is published as `ghcr.io/verihogg/verihogg-format:latest` after succes
 ```sh
 docker run --rm -v "$(pwd)":/data -w /data \
   ghcr.io/verihogg/verihogg-format:latest \
-  verihogg-format --check rtl/alu.sv
+  verihogg-format --check --Werror rtl/alu.sv
 ```
 
 ### Nix
