@@ -1,0 +1,60 @@
+name: Update Dependencies
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-deps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Update flake inputs
+        run: nix flake update
+
+      - name: Regenerate pinned sources
+        run: nix run nixpkgs#nvfetcher -- -o _sources -l /tmp/changes.txt
+
+      - name: Write pull request body
+        run: |
+          {
+            echo "Automated refresh of \`flake.lock\` and the pinned sources in \`_sources/\`."
+            echo
+            if [ -s /tmp/changes.txt ]; then
+              echo "Pinned source changes:"
+              echo
+              echo '```'
+              cat /tmp/changes.txt
+              echo '```'
+            else
+              echo "No pinned source changed."
+            fi
+          } > /tmp/pr-body.md
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: update-deps
+          delete-branch: true
+          title: "build(deps): update flake inputs and pinned sources"
+          commit-message: "build(deps): update flake inputs and pinned sources"
+          body-path: /tmp/pr-body.md
+          add-paths: |
+            flake.lock
+            _sources

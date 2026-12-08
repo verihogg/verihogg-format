@@ -1,7 +1,4 @@
-{
-  pkgsCross,
-  scr1 ? null,
-}:
+{ pkgsCross }:
 let
   allowWindowsOverlay =
     pkgs:
@@ -45,6 +42,4 @@ let
     })
   ];
 in
-(pkgsCross.mingw-ucrt-x86_64.appendOverlays overlays).callPackage ./default.nix {
-  inherit scr1;
-}
+(pkgsCross.mingw-ucrt-x86_64.appendOverlays overlays).verihogg-format
