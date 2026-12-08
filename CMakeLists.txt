@@ -24,6 +24,13 @@ find_package(Threads REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 find_package(valijson CONFIG REQUIRED)
 
+# valijson selects std::from_chars from the libc++ version alone, but libc++
+# only exposes the floating-point overload from macOS 26.0. Force its
+# std::istringstream fallback so older deployment targets still compile.
+if(APPLE)
+  add_compile_definitions(VALIJSON_HAS_STD_FROM_CHARS=0)
+endif()
+
 # Embed the configuration JSON schema into the binary so that runtime
 # validation does not depend on files installed alongside the executable.
 # The generated translation unit is self-contained: sources that IDE tooling
