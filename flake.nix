@@ -7,10 +7,6 @@
       url = "github:NixOS/flake-compat";
       flake = false;
     };
-    scr1 = {
-      url = "github:syntacore/scr1";
-      flake = false;
-    };
   };
 
   outputs =
@@ -19,7 +15,6 @@
       nixpkgs,
       flake-parts,
       systems,
-      scr1,
       ...
     }:
     flake-parts.lib.mkFlake { inputs = inputs // { }; } {
@@ -27,45 +22,24 @@
       perSystem =
         { self', pkgs, ... }:
         let
-          inherit (pkgs) lib;
+          sv-sources = import ./_sources/generated.nix {
+            inherit (pkgs)
+              fetchgit
+              fetchurl
+              fetchFromGitHub
+              dockerTools
+              ;
+          };
+          scr1 = sv-sources.scr1.src;
         in
         {
           packages.default = self'.packages.verihogg-format;
-          packages.verihogg-format = pkgs.stdenv.mkDerivation {
-            pname = "verihogg-format";
-            version = "0.1.0";
-            src = ./.;
-            doCheck = true;
+          packages.verihogg-format = pkgs.callPackage ./nix/default.nix { inherit scr1; };
 
-            meta = {
-              description = "SystemVerilog formatter powered by Slang";
-              license = lib.licenses.mit;
-              platforms = lib.platforms.linux;
-            };
-
-            nativeBuildInputs = with pkgs; [
-              gtest
-              cmake
-              ninja
-              pkg-config
-              microsoft-gsl
-            ];
-
-            buildInputs =
-              with pkgs;
-              [
-                sv-lang
-                microsoft-gsl
-                cli11
-                yaml-cpp
-                valijson
-              ]
-              ++ sv-lang.buildInputs;
-
-            preConfigure = ''
-              export SCR1_ROOT=${scr1}
-            '';
+          packages.cross-x86_64-windows-mingw = pkgs.callPackage ./nix/cross-mingw-x86_64.nix {
+            inherit scr1;
           };
+          packages.static = pkgs.pkgsStatic.callPackage ./nix/default.nix { inherit scr1; };
 
           devShells.default = pkgs.mkShell {
             buildInputs =

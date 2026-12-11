@@ -1,0 +1,149 @@
+{
+    "cli11": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "cli11",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "CLIUtils",
+            "repo": "CLI11",
+            "rev": "v2.6.2",
+            "sha256": "sha256-TcOmx/qUK/w3mO0bDHX+TRxxMwJpaDFQBcpkQj3hz8A=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "v2.6.2"
+    },
+    "gsl": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "gsl",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "Microsoft",
+            "repo": "GSL",
+            "rev": "v4.2.2",
+            "sha256": "sha256-nWPjUPDx6Wp2BkREkZV+Nr9AUeUzpKlQ5c1CPp2Ks+M=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "v4.2.2"
+    },
+    "gtest": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "gtest",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "google",
+            "repo": "googletest",
+            "rev": "v1.18.0",
+            "sha256": "sha256-rXsn2L0xeWvfxTjMAoWEu0UFZ7xOSfYmhbKgRF5J9co=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "v1.18.0"
+    },
+    "scr1": {
+        "cargoLock": null,
+        "date": "2026-11-26",
+        "extract": null,
+        "name": "scr1",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "syntacore",
+            "repo": "scr1",
+            "rev": "6a4ed70df7f45f639d9b066e44d13eff760357eb",
+            "sha256": "sha256-7UgNu6Bx5AfLpv8zlp1l4GPdZCMAE2/Vk2mE/4esmko=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "6a4ed70df7f45f639d9b066e44d13eff760357eb"
+    },
+    "slang": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "slang",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "MikePopoloski",
+            "repo": "slang",
+            "rev": "v12.0",
+            "sha256": "sha256-s52DzaOdVdXLahJ5fn92V5VhTgzdd3xYuIlWByq58+0=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "v12.0"
+    },
+    "valijson": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "valijson",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "tristanpenman",
+            "repo": "valijson",
+            "rev": "v1.1.3",
+            "sha256": "sha256-1bZPc+oSaKy7OuHqXDbswbVhNPm6273IeCh/Q48STZI=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "v1.1.3"
+    },
+    "yaml-cpp": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "yaml-cpp",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "jbeder",
+            "repo": "yaml-cpp",
+            "rev": "yaml-cpp-0.9.0",
+            "sha256": "sha256-+FOsPQY44h1g9tEw3O281LkiYKXdW2jnFKw+oTRkhGw=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "yaml-cpp-0.9.0"
+    }
+}
