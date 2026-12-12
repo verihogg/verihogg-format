@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -217,6 +218,7 @@ struct RunConfig {
   bool inplace = false;
   bool check = false;
   bool no_links = false;
+  std::optional<std::string> cache_directory;
   std::string stdin_name = "<stdin>";
   std::vector<std::string> input_files{};
 };
