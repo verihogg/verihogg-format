@@ -95,6 +95,54 @@ Multiple file paths are accepted. In preview mode their formatted contents are w
 
 If an input path cannot be found, `--check` reports the error and continues checking the other matched files; the final exit code is still **1**.
 
+### Cache for repeated checks
+
+```sh
+verihogg-format --check --cache file.sv
+verihogg-format --check --cache=/path/to/cache file.sv
+verihogg-format --inplace --cache file.sv
+```
+
+Only clean files without warnings are cached. With file inputs, `--cache` also
+stores the newly formatted output after a successful in-place write or stdout
+write, speeding up subsequent checks of those bytes. Formatting still always
+runs; stdin input does not populate the cache. Each run still reads source bytes
+and resolves configuration; a matching SHA-256 key skips lexing and formatting.
+The key includes file contents, all resolved style fields, and the formatter
+build identity. File timestamps are not used to trust unchanged contents.
+
+The build identity is embedded at build time from the Git revision and local
+changes, including non-ignored untracked files outside the CMake build directory.
+Nix supplies the identity of its source snapshot: a clean Git revision, or a
+content fingerprint for modified sources and archives. Nix's Git source snapshots
+exclude untracked files, so add new source files to Git before building with Nix.
+Other source archives can pass `-DVHG_BUILD_ID=<immutable-source-id>` to CMake;
+caching is disabled if no identity is available. The CMake and Nix identities
+describe different source snapshots and need not be identical.
+
+Compiler versions, build options and dependency versions are not separately
+fingerprinted. Changing them while keeping the same source identity may reuse
+older cache entries. Clear the cache when changing the toolchain or dependencies,
+or supply a distinct `VHG_BUILD_ID` for a CMake build.
+
+Caching newly formatted output assumes the formatter is idempotent: formatting
+the output again should produce the same bytes. Idempotency is covered by tests;
+there is no second formatting pass before caching. If a missed formatter bug
+violates this assumption, a cached check may report a file as clean even when
+another pass would change it. Retry `--check` without `--cache` and
+[report an issue](https://github.com/verihogg/verihogg-format/issues/new/choose)
+if this happens.
+
+SHA-256 uses PicoSHA2. Cache failures do not fail checks:
+unreadable or corrupt records are misses, and failed writes
+produce warnings. Diagnostics remain in input file order. `--cache` does not
+consume the next filename; use `=` to set its directory.
+
+Records are stored independently and published atomically, allowing concurrent
+runs to share a cache directory. There is no automatic eviction yet; remove the
+cache directory to reclaim disk space. The cache is a local optimization and
+should only be shared with trusted writers.
+
 ### Diagnostics and issue links
 
 Normal preview and in-place runs write a status line for each processed file to stderr. When there are formatter warnings, an end-of-run summary groups them by construct and file, shows occurrence counts, and points to the first relevant line **in the formatted output**. For example:
@@ -129,6 +177,7 @@ These options affect the current formatter:
 | `--config PATH` | automatic search | Load one specific YAML configuration file. |
 | `-n, --inplace` | off | Rewrite input files. |
 | `--check` | off | Check without rewriting input files. |
+| `--cache[=<directory>]` | off | Cache successful checks and newly formatted file output. Default: `.verihogg-format-cache`. |
 | `--no-links` | off | Hide GitHub issue links in the diagnostic summary, including in `--check`. |
 | `--wrap_end_else_clauses` | off | Put a block-closing `end` and the following `else` on separate lines. |
 
@@ -235,7 +284,7 @@ docker run --rm -v "$(pwd)":/data -w /data \
 
 ### Nix
 
-The flake pins dependencies, including the SCR1 source used by integration tests:
+The flake pins dependencies, including PicoSHA2 and the SCR1 source used by integration tests:
 
 ```sh
 git clone https://github.com/verihogg/verihogg-format.git
@@ -248,7 +297,7 @@ Use `nix develop` for a development shell with build tools and clang tools. The 
 
 ### CMake
 
-You need a C++20 compiler, CMake 3.20+, and the development packages for [slang](https://github.com/MikePopoloski/slang), [Microsoft GSL](https://github.com/microsoft/GSL), [CLI11](https://github.com/CLIUtils/CLI11), [yaml-cpp](https://github.com/jbeder/yaml-cpp), and [valijson](https://github.com/tristanpenman/valijson). CMake also finds the platform thread library. Depending on your package layout, set `CMAKE_PREFIX_PATH` or the corresponding `*_DIR` variables.
+You need a C++20 compiler, CMake 3.20+, and the development packages for [slang](https://github.com/MikePopoloski/slang), [Microsoft GSL](https://github.com/microsoft/GSL), [CLI11](https://github.com/CLIUtils/CLI11), [yaml-cpp](https://github.com/jbeder/yaml-cpp), [valijson](https://github.com/tristanpenman/valijson), and [PicoSHA2](https://github.com/okdshin/PicoSHA2). CMake also finds the platform thread library. Depending on your package layout, set `CMAKE_PREFIX_PATH` or the corresponding `*_DIR` variables. If `picosha2.h` is outside the standard include paths, pass `-DPICOSHA2_INCLUDE_DIR=/path/to/PicoSHA2`.
 
 To build only the formatter executable, without discovering Google Test:
 

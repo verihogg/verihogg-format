@@ -65,11 +65,28 @@
         "type": "github"
       }
     },
+    "picosha2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1746328024,
+        "narHash": "sha256-3psCzbrwR+vO9TyTKOx+gEaWuHDx6pSgLOQ3DqrJsnI=",
+        "owner": "okdshin",
+        "repo": "PicoSHA2",
+        "rev": "161cb3fc4170fa7a3eca9e582cebd27cc4d1fe29",
+        "type": "github"
+      },
+      "original": {
+        "owner": "okdshin",
+        "repo": "PicoSHA2",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
+        "picosha2": "picosha2",
         "scr1": "scr1",
         "systems": "systems"
       }

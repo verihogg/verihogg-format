@@ -5,3 +5,6 @@
 /.tmp/
 /.venv/
 /.local_development.db
+
+# Default cache of successful formatting checks
+.verihogg-format-cache/

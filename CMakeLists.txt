@@ -20,6 +20,8 @@ find_package(Microsoft.GSL CONFIG REQUIRED)
 
 find_package(CLI11 CONFIG REQUIRED)
 find_package(Threads REQUIRED)
+find_package(Git QUIET)
+find_path(PICOSHA2_INCLUDE_DIR NAMES picosha2.h REQUIRED)
 
 find_package(yaml-cpp CONFIG REQUIRED)
 find_package(valijson CONFIG REQUIRED)
@@ -51,6 +53,23 @@ set(VHG_GENERATED_SOURCE ${VHG_GENERATED_DIR}/config/schema_embedded.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   ${VHG_SCHEMA_FILE})
 
+# Resolve Git identity at build time so an incremental build sees new commits
+# and local source edits without requiring a manual CMake reconfigure.
+# Packagers without .git can supply an immutable source identity; see flake.nix.
+set(VHG_BUILD_ID "" CACHE STRING "Immutable source identity for cache keys")
+set(VHG_BUILD_ID_SOURCE ${VHG_GENERATED_DIR}/cache_build_id.cpp)
+add_custom_target(verihogg-build-id
+  COMMAND ${CMAKE_COMMAND}
+    "-DVHG_BUILD_ID=${VHG_BUILD_ID}"
+    "-DVHG_GIT_EXECUTABLE=${GIT_EXECUTABLE}"
+    "-DVHG_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+    "-DVHG_BINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+    "-DVHG_OUTPUT=${VHG_BUILD_ID_SOURCE}"
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/cache_build_id.cmake
+  BYPRODUCTS ${VHG_BUILD_ID_SOURCE}
+  VERBATIM)
+list(APPEND VHG_GENERATED_SOURCE ${VHG_BUILD_ID_SOURCE})
+
 if(TARGET ValiJSON::valijson)
   set(VHG_VALIJSON_TARGET ValiJSON::valijson)
 else()
@@ -62,6 +81,9 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
 add_executable(${PROJECT_NAME} ${SRC} ${VHG_GENERATED_SOURCE})
+add_dependencies(${PROJECT_NAME} verihogg-build-id)
+target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
+  ${PICOSHA2_INCLUDE_DIR})
 
 target_include_directories(${PROJECT_NAME}
   PUBLIC
@@ -108,6 +130,9 @@ if(GTest_FOUND)
   list(FILTER LIB_SRC EXCLUDE REGEX ".*/main\\.cpp$")
 
   add_library(verihogg-format-lib STATIC ${LIB_SRC} ${VHG_GENERATED_SOURCE})
+  add_dependencies(verihogg-format-lib verihogg-build-id)
+  target_include_directories(verihogg-format-lib SYSTEM PRIVATE
+    ${PICOSHA2_INCLUDE_DIR})
   target_include_directories(verihogg-format-lib PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/formatter/include>)
   target_compile_definitions(verihogg-format-lib
@@ -128,6 +153,12 @@ if(GTest_FOUND)
     endif()
     include(GoogleTest)
     gtest_discover_tests(verihogg-tests DISCOVERY_MODE PRE_TEST)
+    add_test(NAME CacheBuildIdGeneration
+      COMMAND ${CMAKE_COMMAND}
+        -DGENERATOR=${CMAKE_CURRENT_SOURCE_DIR}/cmake/cache_build_id.cmake
+        -DGIT_EXECUTABLE=${GIT_EXECUTABLE}
+        -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/cache-build-id-tests
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/formatter/tests/cache_build_id_test.cmake)
     add_test(NAME CheckCliInputErrors
       COMMAND ${CMAKE_COMMAND}
         -DFORMATTER=$<TARGET_FILE:verihogg-format>
