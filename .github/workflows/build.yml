@@ -14,8 +14,33 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: ${{ matrix.timeout }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x86_64-linux
+            runs-on: ubuntu-24.04
+            package: default
+            timeout: 20
+
+          - name: x86_64-linux-static
+            runs-on: ubuntu-24.04
+            package: static
+            timeout: 60
+
+          - name: cross-x86_64-windows-mingw
+            runs-on: ubuntu-24.04
+            package: cross-x86_64-windows-mingw
+            timeout: 120
+
+          - name: aarch64-darwin
+            runs-on: macos-15
+            package: default
+            timeout: 30
 
     steps:
       - name: Checkout repository
@@ -24,5 +49,19 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v31
 
+      - uses: cachix/cachix-action@v18
+        with:
+          name: verihogg
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
       - name: Build project with Nix
-        run: nix build
+        run: nix build ".#${{ matrix.package }}"
+
+      - name: Upload static binary
+        if: matrix.package == 'static'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verihogg-format-x86_64-linux
+          path: result/bin/verihogg-format
+          if-no-files-found: error
+          retention-days: 7

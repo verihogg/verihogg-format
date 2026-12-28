@@ -7,14 +7,6 @@
       url = "github:NixOS/flake-compat";
       flake = false;
     };
-    scr1 = {
-      url = "github:syntacore/scr1";
-      flake = false;
-    };
-    picosha2 = {
-      url = "github:okdshin/PicoSHA2";
-      flake = false;
-    };
   };
 
   outputs =
@@ -23,8 +15,6 @@
       nixpkgs,
       flake-parts,
       systems,
-      scr1,
-      picosha2,
       ...
     }:
     flake-parts.lib.mkFlake { inputs = inputs // { }; } {
@@ -32,59 +22,41 @@
       perSystem =
         { self', pkgs, ... }:
         let
-          inherit (pkgs) lib;
-          picosha2Headers = pkgs.runCommand "picosha2-headers" { } ''
-            install -Dm444 ${picosha2}/picosha2.h $out/include/picosha2.h
-            install -Dm444 ${picosha2}/LICENSE $out/share/licenses/picosha2/LICENSE
-          '';
           # A clean Git flake is identified by its revision. dirtyRev only
           # marks HEAD as dirty, so local edits also need a content fingerprint.
           # narHash covers the source snapshot Nix actually builds (untracked
           # Git files are excluded). Legacy flake-compat archives have neither
           # revision nor narHash; their immutable store path identifies contents.
-          sourceHash = self.narHash or (
-            builtins.hashString "sha256" (toString self.outPath)
-          );
+          sourceHash = self.narHash or (builtins.hashString "sha256" (toString self.outPath));
           sourceId = self.rev or "${self.dirtyRev or "source"}-${sourceHash}";
+          pkgs' = pkgs.appendOverlays [
+            (
+              final: prev:
+              let
+                nv-sources = import ./_sources/generated.nix {
+                  inherit (final)
+                    fetchgit
+                    fetchurl
+                    fetchFromGitHub
+                    dockerTools
+                    ;
+                };
+              in
+              {
+                picosha2 = final.callPackage ./nix/picosha2.nix { inherit (nv-sources.picosha2) src; };
+                scr1 = nv-sources.scr1.src;
+                verihogg-format = pkgs'.callPackage ./nix/default.nix { inherit sourceId; };
+              }
+            )
+          ];
         in
         {
-          packages.default = self'.packages.verihogg-format;
-          packages.verihogg-format = pkgs.stdenv.mkDerivation {
-            pname = "verihogg-format";
-            version = "0.1.0";
-            src = ./.;
-            doCheck = true;
-            cmakeFlags = [ "-DVHG_BUILD_ID=${sourceId}" ];
+          packages = {
+            default = self'.packages.verihogg-format;
+            inherit (pkgs') verihogg-format;
 
-            meta = {
-              description = "SystemVerilog formatter powered by Slang";
-              license = lib.licenses.mit;
-              platforms = lib.platforms.linux;
-            };
-
-            nativeBuildInputs = with pkgs; [
-              gtest
-              cmake
-              ninja
-              pkg-config
-              microsoft-gsl
-            ];
-
-            buildInputs =
-              with pkgs;
-              [
-                sv-lang
-                microsoft-gsl
-                cli11
-                yaml-cpp
-                valijson
-                picosha2Headers
-              ]
-              ++ sv-lang.buildInputs;
-
-            preConfigure = ''
-              export SCR1_ROOT=${scr1}
-            '';
+            cross-x86_64-windows-mingw = pkgs'.callPackage ./nix/cross-mingw-x86_64.nix { };
+            static = pkgs'.pkgsStatic.verihogg-format;
           };
 
           devShells.default = pkgs.mkShell {
@@ -94,7 +66,7 @@
               ++ [ pkgs.llvmPackages_22.clang-tools ];
 
             shellHook = ''
-              export SCR1_ROOT=${scr1}
+              export SCR1_ROOT=${pkgs'.scr1}
             '';
           };
         };
